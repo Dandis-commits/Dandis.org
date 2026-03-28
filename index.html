@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DANDIS — Portfólio</title>
+    <meta name="description" content="Portfólio minimalista de projetos">
+
+    <!-- Google Fonts: fonte limpa e moderna -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Sem dependências externas: apenas imagens jpg/png -->
+
+    <style>
+        /* ============================================
+           RESET — remove margens e espaçamentos padrão
+           ============================================ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ============================================
+           CORPO DA PÁGINA
+           Fundo branco, texto preto, fonte Inter
+           ============================================ */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #111111;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Container principal que limita a largura */
+        .container {
+            width: 100%;
+            max-width: 700px;
+            padding: 40px 24px 80px;
+        }
+
+        /* ============================================
+           CABEÇALHO — Ícones de redes sociais
+           ============================================ */
+        .social-header {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            padding: 20px 0 40px;
+        }
+
+        .social-header a {
+            color: #111111;
+            transition: opacity 0.2s ease;
+        }
+
+        .social-header a:hover {
+            opacity: 0.5;
+        }
+
+        .social-header svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* ============================================
+           ASCII ART — Nome artístico
+           ============================================ */
+        .ascii-art {
+            text-align: center;
+            height: 200px;
+            min-height: 200px;
+            max-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-bottom: 40px;
+            overflow-anchor: none;
+            /* Impede o navegador de usar este elemento para scroll anchoring */
+            contain: layout size;
+            /* Isola completamente o layout — mudanças aqui não afetam o resto */
+        }
+
+        .ascii-art pre {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10px;
+            line-height: 1.2;
+            display: inline-block;
+            text-align: left;
+            color: #111111;
+            max-height: 200px;
+            /* Garante que o texto nunca exceda o container */
+        }
+
+        /* ============================================
+           SEÇÃO DE PROJETOS
+           ============================================ */
+        .projects-section {
+            border-top: 1px solid #e0e0e0;
+        }
+
+        /* Sub-acordeão de cada projeto */
+        .project-accordion {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .project-header {
+            padding: 18px 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 400;
+            letter-spacing: -0.2px;
+            user-select: none;
+            transition: opacity 0.2s;
+        }
+
+        .project-header:hover {
+            opacity: 0.55;
+        }
+
+        .project-arrow {
+            display: inline-block;
+            transition: transform 0.3s ease;
+            font-size: 14px;
+        }
+
+        /* Quando o projeto está aberto, gira a seta */
+        .project-accordion.open .project-arrow {
+            transform: rotate(90deg);
+        }
+
+        .project-media-list {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+        }
+
+        /* Cada item de mídia dentro do projeto expandido */
+        .media-item {
+            padding: 12px 0 12px 26px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 300;
+            color: #444;
+            transition: opacity 0.2s ease;
+            border-top: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .media-item:hover {
+            opacity: 0.55;
+        }
+
+        .media-item-icon {
+            font-size: 12px;
+            opacity: 0.5;
+        }
+
+        /* ============================================
+           MODAL (popup) — aparece ao clicar no "+"
+           ============================================ */
+
+        /* Fundo escuro semi-transparente */
+        .modal-overlay {
+            display: none;
+            /* escondido por padrão */
+            position: fixed;
+            /* fica fixo na tela toda */
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(75, 81, 88, 0.85);
+            z-index: 1000;
+            /* fica na frente de tudo */
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        /* Quando o modal está ativo */
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        /* Caixa branca do conteúdo do modal */
+        .modal-content {
+            background: #ffffff;
+            border-radius: 0px;
+            /* Cantos retos (minimalista) */
+            width: fit-content;
+            /* Ajusta a largura ao conteúdo */
+            max-width: 90vw;
+            /* Mas não deixa passar de 90% da largura da tela */
+            max-height: 95vh;
+            /* E nem de 95% da altura da tela */
+            overflow: auto;
+            position: relative;
+            padding: 48px 24px 24px;
+            /* Padding um pouco menor e mais equilibrado */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* Centraliza o conteúdo (vídeo/imagem) */
+            animation: modalFadeIn 0.25s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Botão "X" para fechar */
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #111111;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background-color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background-color: #f0f0f0;
+        }
+
+        /* Título dentro do modal */
+        .modal-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            letter-spacing: -0.2px;
+        }
+
+        /* Mídia dentro do modal: vídeo, imagem, PDF */
+        .modal-content video,
+        .modal-content img {
+            max-width: 100%;
+            /* Não deixa o arquivo ser maior que a caixa branca */
+            max-height: 80vh;
+            /* Não deixa o vídeo/foto ser alto demais na tela */
+            width: auto;
+            /* Mantém a proporção original */
+            height: auto;
+            /* Mantém a proporção original */
+            display: block;
+        }
+
+        /* ============================================
+           VISUALIZADOR DE IMAGENS (tela cheia)
+           ============================================ */
+        #img-viewer-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 30, 30, 0.96);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #img-viewer-overlay.active {
+            display: flex;
+            animation: imgOverlayIn 0.2s ease-out;
+        }
+
+        @keyframes imgOverlayIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+
+        /* Wrapper da imagem */
+        #img-viewer-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 88vw;
+            max-width: 1100px;
+            height: 85vh;
+        }
+
+        #img-viewer-img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            display: block;
+            object-fit: contain;
+            transition: opacity 0.18s ease;
+        }
+
+        #img-viewer-img.fading {
+            opacity: 0;
+        }
+
+        /* Vídeo no viewer — mesmas regras da imagem */
+        #img-viewer-video {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            display: none;          /* escondido por padrão; JS alterna */
+            object-fit: contain;
+            outline: none;
+            background: #000;
+            transition: opacity 0.18s ease;
+        }
+
+        #img-viewer-video.fading {
+            opacity: 0;
+        }
+
+        /* Setas de navegação */
+        .img-nav-btn {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 68px;
+            line-height: 1;
+            cursor: pointer;
+            z-index: 2100;
+            transition: color 0.2s ease;
+            user-select: none;
+            padding: 24px 10px;
+        }
+
+        .img-nav-btn:hover { color: rgba(255, 255, 255, 0.8); }
+        #img-prev { left: 8px; }
+        #img-next { right: 8px; }
+
+        /* Botão fechar */
+        #img-close-btn {
+            position: fixed;
+            top: 16px;
+            right: 18px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 20px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2100;
+            transition: background 0.2s ease;
+        }
+        #img-close-btn:hover { background: rgba(255,255,255,0.22); }
+
+        /* Contador e título */
+        #img-viewer-info {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.45);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            z-index: 2100;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        #img-viewer-title {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.5);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            z-index: 2100;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* ============================================
+           RESPONSIVO — ajustes para telas pequenas
+           ============================================ */
+        @media (max-width: 600px) {
+            .ascii-art pre {
+                font-size: 6px;
+            }
+
+            .container {
+                padding: 24px 16px 60px;
+            }
+
+            .social-header {
+                gap: 24px;
+                padding: 16px 0 28px;
+            }
+
+            .modal-content {
+                padding: 40px 16px 16px;
+            }
+
+            .modal-content iframe {
+                height: 50vh;
+            }
+
+            .modal-content iframe {
+                height: 50vh;
+            }
+        }
+
+        /* ============================================
+           ACORDEÃO (Novas Seções > Eu e > Projetos)
+           ============================================ */
+        .accordion-item {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .accordion-header {
+            padding: 24px 0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 24px;
+            /* Tamanho destaque */
+            font-weight: 600;
+            user-select: none;
+            transition: opacity 0.2s;
+        }
+
+        .accordion-header:hover {
+            opacity: 0.7;
+        }
+
+        .accordion-arrow {
+            display: inline-block;
+            transition: transform 0.3s ease;
+            font-size: 20px;
+        }
+
+        /* Quando a seção está aberta (classe .open adicionada via JS) */
+        .accordion-item.open .accordion-arrow {
+            transform: rotate(90deg);
+            /* Gira a seta para baixo */
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+            /* Animação suave de "deslizar" */
+        }
+
+        /* Conteúdo da seção "Eu" */
+        .bio-container {
+            padding: 0 0 40px 30px;
+            /* Recuo para alinhar com o título */
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .bio-text {
+            font-size: 16px;
+            line-height: 1.6;
+            max-width: 500px;
+        }
+
+        .bio-photo {
+            width: 100%;
+            max-width: 300px;
+            height: auto;
+            border-radius: 4px;
+            background-color: #f0f0f0;
+            /* Cor de fundo enquanto não tem foto */
+            display: block;
+        }
+
+        /* Ajuste para a lista de projetos dentro do acordeão */
+        .accordion-content .projects-section {
+            border-top: none;
+            /* Remove a borda duplicada */
+            padding-left: 30px;
+            /* Alinha com o conteúdo */
+        }
+
+        /* ============================================
+           RODAPÉ (ASCII da Base)
+           ============================================ */
+        .page-footer {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            padding: 200px 0 80px;
+            /* Mais espaço para não aparecer de cara */
+            margin-top: auto;
+        }
+
+        #footer-ascii {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 7px;
+            line-height: 1.1;
+            color: #111111;
+            opacity: 0;
+            /* Começa invisível */
+            transition: opacity 1s ease;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #footer-ascii.revealed {
+            opacity: 0.7;
+            /* Revela ao chegar */
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- =============================================
+             PARTE 1: CABEÇALHO COM ÍCONES SOCIAIS
+             
+             Cada <a> é um link clicável.
+             Dentro, usamos SVGs (desenhos vetoriais) como ícones.
+             Troque os "#" pelos seus links reais.
+             ============================================= -->
+        <nav class="social-header">
+
+            <!-- Ícone Instagram -->
+            <a href="https://www.instagram.com/tudo.que.move.e.sagrado/" target="_blank" aria-label="Instagram"
+                title="Instagram">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <circle cx="12" cy="12" r="5" />
+                    <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
+                </svg>
+            </a>
+
+            <!-- Ícone Facebook -->
+            <a href="https://facebook.com/dandis" target="_blank" aria-label="Facebook" title="Facebook">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                </svg>
+            </a>
+
+            <!-- Ícone Email -->
+            <a href="mailto:daviczs05@gmail.com" aria-label="Email" title="Email">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <polyline points="22,4 12,13 2,4" />
+                </svg>
+            </a>
+        </nav>
+
+        <!-- =============================================
+             PARTE 2: NOME ARTÍSTICO EM ASCII ART
+             
+             A tag <pre> preserva espaços e quebras de linha.
+             Sem ela, o navegador juntaria tudo em uma linha.
+             Caracteres especiais como < > " & foram
+             substituídos por "entidades HTML" para não
+             confundir o navegador.
+             ============================================= -->
+        <div class="ascii-art">
+            <pre>
+      ____       _      _   _    ____             ____     
+     |  _&quot;\  U  /&quot;\ u | \ |&quot;|  |  _&quot;\    ___    / __&quot;| u  
+    /| | | |  \/ _ \/ &lt;|  \| |&gt;/| | | |  |_&quot;_|  &lt;\___ \/   
+    U| |_| |\ / ___ \ U| |\  |uU| |_| |\  | |    u___) |   
+     |____/ u/_/   \_\ |_| \_|  |____/ uU/| |\u  |____/&gt;&gt;  
+      |||_    \\    &gt;&gt; ||   \\,-.|||_.-,_|___|_,-.)(  (__) 
+     (__)_)  (__)  (__)(_&quot;)  (_/(__)_)\_)-' '-(_/(__)      
+            </pre>
+        </div>
+
+        <!-- =============================================
+             PARTE 3: ACORDEÃO (EU + PROJETOS)
+             ============================================= -->
+        <div class="accordion">
+
+            <!-- SEÇÃO 1: > EU -->
+            <div class="accordion-item" id="acc-eu">
+                <div class="accordion-header" onclick="toggleAccordion('acc-eu')">
+                    <span class="accordion-arrow">&gt;</span>
+                    <span>Eu</span>
+                </div>
+                <div class="accordion-content">
+                    <div class="bio-container">
+                        <p class="bio-text">
+                            Me chamo Davi Corradini, tenho 22 anos e caminho entre maquetes e estrelas, estudando
+                            arquitetura enquanto observo como o mundo se constrói em silêncio. Cresci entre o verde e as
+                            telas, aprendendo cedo que a natureza e a tecnologia não são opostos, mas duas linguagens
+                            diferentes contando a mesma história do tempo.
+                            <br><br>
+                            Busco entender a fundo a materialidade das coisas – o peso, a textura, a duração – para
+                            depois desfazer tudo em gesto, cor e forma, transformando experimento em arte e dúvida em
+                            imagem. Sou de convivência leve, dessas pessoas que gostam de ouvir antes de falar, e tento
+                            viver cada momento como um espaço inteiro: atravessando-o com presença, cuidado e
+                            curiosidade, como quem percorre uma cidade que ainda está sendo desenhada por dentro.
+                        </p>
+                        <!-- Local para sua foto -->
+                        <!-- O arquivo no disco está como .jpg.jpg, ajustando aqui para funcionar -->
+                        <img src="midias/minha-foto-placeholder.jpg.jpg" alt="Foto de Dandis" class="bio-photo">
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 2: > PROJETOS -->
+            <div class="accordion-item" id="acc-projetos">
+                <div class="accordion-header" onclick="toggleAccordion('acc-projetos')">
+                    <span class="accordion-arrow">&gt;</span>
+                    <span>Projetos</span>
+                </div>
+                <div class="accordion-content">
+                    <section class="projects-section">
+
+                        <!-- Categoria: Arquitetura -->
+                        <div class="project-accordion" id="cat-arquitetura">
+                            <div class="project-header" onclick="toggleCategory('cat-arquitetura')">
+                                <span class="project-arrow">&gt;</span>
+                                <span class="project-name">Arquitetura</span>
+                            </div>
+                            <div class="project-media-list" id="cat-arquitetura-list"></div>
+                        </div>
+
+                        <!-- Categoria: Visual -->
+                        <div class="project-accordion" id="cat-visual">
+                            <div class="project-header" onclick="toggleCategory('cat-visual')">
+                                <span class="project-arrow">&gt;</span>
+                                <span class="project-name">Visual</span>
+                            </div>
+                            <div class="project-media-list" id="cat-visual-list"></div>
+                        </div>
+
+                    </section>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- =============================================
+         MODAL (POPUP)
+         ============================================= -->
+    <div class="modal-overlay" id="modal" onclick="closeModalOnOverlay(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal()" aria-label="Fechar">&times;</button>
+            <p class="modal-title" id="modal-title"></p>
+            <div id="modal-body">
+                <!-- O conteúdo (vídeo, imagem ou PDF) aparece aqui -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         VISUALIZADOR DE IMAGENS (tela cheia)
+         ============================================= -->
+    <div id="img-viewer-overlay" onclick="imgViewerOnOverlay(event)">
+        <div id="img-viewer-wrapper">
+            <img id="img-viewer-img" src="" alt="">
+            <video id="img-viewer-video" controls playsinline>
+                Seu navegador não suporta vídeo.
+            </video>
+        </div>
+        <button class="img-nav-btn" id="img-prev" onclick="imgGo(-1)" aria-label="Anterior">&#8249;</button>
+        <button class="img-nav-btn" id="img-next" onclick="imgGo(1)" aria-label="Próxima">&#8250;</button>
+        <button id="img-close-btn" onclick="closeImgViewer()" title="Fechar">&times;</button>
+        <span id="img-viewer-title"></span>
+        <span id="img-viewer-info"></span>
+    </div>
+
+    <!-- =============================================
+         JAVASCRIPT — Faz o modal funcionar
+         ============================================= -->
+    <script>
+
+        // ========================================================
+        // ESTRUTURA DE DADOS
+        // Duas categorias fixas: Arquitetura e Visual
+        // Cada categoria tem projetos; cada projeto tem imagens
+        // ========================================================
+        const categoriesData = {
+            "Arquitetura": {
+                id: "cat-arquitetura",
+                projects: {
+                    "Clínica Pediátrica": [
+                        "midias/Arquitetura/Clínica Pediátrica/1.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/2.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/3.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/4.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/5.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/6.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/8.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/9.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/10.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/11.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/12.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/13.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/14.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/15.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/16.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/17.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/18.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/19.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/20.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/21.jpg",
+                        "midias/Arquitetura/Clínica Pediátrica/22.jpg"
+                    ],
+                    "ILPI João de Freitas": [
+                        "midias/Arquitetura/ILPI João de Freitas/Fachada São Mateus.png",
+                        "midias/Arquitetura/ILPI João de Freitas/Fachada sul.png",
+                        "midias/Arquitetura/ILPI João de Freitas/SALA DE JOGOS E PATIO.png",
+                        "midias/Arquitetura/ILPI João de Freitas/Vista Externa.png",
+                        "midias/Arquitetura/ILPI João de Freitas/Zona 30.png",
+                        "midias/Arquitetura/ILPI João de Freitas/perspectiva espaço social.png",
+                        "midias/Arquitetura/ILPI João de Freitas/polivalente.png"
+                    ],
+                    "Paisagismo Tapera": [
+                        "midias/Arquitetura/Paisagismo Tapera/imagem drone 2.png",
+                        "midias/Arquitetura/Paisagismo Tapera/pai tapera imagem 2.png",
+                        "midias/Arquitetura/Paisagismo Tapera/pai tapera.png",
+                        "midias/Arquitetura/Paisagismo Tapera/primeira imagem pai tapera.png"
+                    ],
+                    "Projeto Social Caiçaras": [
+                        "midias/Arquitetura/Projeto Social Caiçaras/PROJETO CAIÇARAS ESTUDO PRELIMINAR_page-0001 (1).jpg"
+                    ]
+                }
+            },
+            "Visual": {
+                id: "cat-visual",
+                projects: {
+                    "Blocos Opacos": [
+                        "midias/Visual/Blocos Opacos/Crise.mp4",
+                        "midias/Visual/Blocos Opacos/Casal.png",
+                        "midias/Visual/Blocos Opacos/Festa.jpeg"
+                    ],
+                    "Brut. Parfum": [
+                        "midias/Visual/Brut. Parfum/VID-20250925-WA0013.mp4"
+                    ],
+                    "Casulo": [
+                        "midias/Visual/Casulo/Poster Casulo.png",
+                        "midias/Visual/Casulo/Poster Casulo 2.png",
+                        "midias/Visual/Casulo/Oficinas de Volta as Aula.png",
+                        "midias/Visual/Casulo/Oficina Perspectivas Revolucionarias.jpg"
+                    ],
+                    "Proposta MAU 23": [
+                        "midias/Visual/Proposta MAU 23/Prancheta 1.png",
+                        "midias/Visual/Proposta MAU 23/Prancheta 2.png",
+                        "midias/Visual/Proposta MAU 23/Prancheta 3.png",
+                        "midias/Visual/Proposta MAU 23/Prancheta 5.png",
+                        "midias/Visual/Proposta MAU 23/Prancheta 6.png"
+                    ],
+                    "Azulejos": [
+                        "midias/Visual/azulejos/OLHO GREGO.png",
+                        "midias/Visual/azulejos/Nossa senhora.png",
+                        "midias/Visual/azulejos/Povo Brasileiro.png",
+                        "midias/Visual/azulejos/ladrilho olho grego.png",
+                        "midias/Visual/azulejos/ladrilho nossa senhora.png"
+                    ]
+                }
+            }
+        };
+
+        // ========================================================
+        // ACORDEÃO GERAL (Eu / Projetos)
+        // ========================================================
+        function toggleAccordion(id) {
+            const item = document.getElementById(id);
+            const content = item.querySelector('.accordion-content');
+            item.classList.toggle('open');
+            if (item.classList.contains('open')) {
+                content.style.maxHeight = content.scrollHeight + 'px';
+                content.addEventListener('transitionend', function handler() {
+                    if (item.classList.contains('open')) content.style.maxHeight = 'none';
+                    content.removeEventListener('transitionend', handler);
+                });
+            } else {
+                content.style.maxHeight = content.scrollHeight + 'px';
+                content.offsetHeight;
+                content.style.maxHeight = null;
+            }
+        }
+
+        // ========================================================
+        // CATEGORIAS (Arquitetura / Visual)
+        // ========================================================
+        function toggleCategory(catId) {
+            const item = document.getElementById(catId);
+            const mediaList = item.querySelector('.project-media-list');
+            item.classList.toggle('open');
+
+            if (item.classList.contains('open')) {
+                // Popula a lista de projetos da categoria (se ainda vazia)
+                if (mediaList.children.length === 0) {
+                    // Descobre qual categoria é
+                    const catName = catId === 'cat-arquitetura' ? 'Arquitetura' : 'Visual';
+                    const projects = categoriesData[catName].projects;
+
+                    Object.keys(projects).forEach(projectName => {
+                        const div = document.createElement('div');
+                        div.className = 'media-item';
+
+                        // Ícone: ▶ se todos os arquivos forem vídeo, ◻ caso contrário
+                        const files = projects[projectName];
+                        const allVideo = files.length > 0 && files.every(f => /\.(mp4|webm|mov|ogg)$/i.test(f));
+                        const icon = allVideo ? '&#9654;' : '&#9634;';
+
+                        div.innerHTML = `<span class="media-item-icon">${icon}</span> ${projectName}`;
+                        div.onclick = function () {
+                            openProjectGallery(catName, projectName);
+                        };
+                        mediaList.appendChild(div);
+                    });
+                }
+
+                mediaList.style.maxHeight = mediaList.scrollHeight + 'px';
+                mediaList.addEventListener('transitionend', function handler() {
+                    if (item.classList.contains('open')) mediaList.style.maxHeight = 'none';
+                    mediaList.removeEventListener('transitionend', handler);
+                });
+            } else {
+                mediaList.style.maxHeight = mediaList.scrollHeight + 'px';
+                mediaList.offsetHeight;
+                mediaList.style.maxHeight = null;
+            }
+        }
+
+        // ========================================================
+        // GALERIA DE MÍDIA (imagens + vídeos, popup fundo escuro)
+        // ========================================================
+        let _imgImages  = [];   // array de srcs do projeto atual
+        let _imgIndex   = 0;    // índice atual
+        let _imgTitle   = '';   // nome do projeto
+
+        // Detecta se um src é vídeo pela extensão
+        function _isVideo(src) {
+            return /\.(mp4|webm|mov|ogg)$/i.test(src);
+        }
+
+        function openProjectGallery(catName, projectName) {
+            _imgImages = categoriesData[catName].projects[projectName] || [];
+            _imgIndex  = 0;
+            _imgTitle  = projectName;
+
+            if (_imgImages.length === 0) return;
+
+            const overlay = document.getElementById('img-viewer-overlay');
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            _showImgAt(0, false);
+        }
+
+        function _showImgAt(index, animate) {
+            _imgIndex = index;
+            const img   = document.getElementById('img-viewer-img');
+            const video = document.getElementById('img-viewer-video');
+            const info  = document.getElementById('img-viewer-info');
+            const title = document.getElementById('img-viewer-title');
+
+            const src = _imgImages[index];
+            title.textContent = _imgTitle;
+            info.textContent  = (index + 1) + ' / ' + _imgImages.length;
+
+            // Atualiza opacidade das setas
+            document.getElementById('img-prev').style.opacity = index <= 0 ? '0.12' : '0.35';
+            document.getElementById('img-next').style.opacity = index >= _imgImages.length - 1 ? '0.12' : '0.35';
+
+            const isVid = _isVideo(src);
+
+            // Para o vídeo anterior antes de trocar
+            if (!video.paused) {
+                video.pause();
+            }
+
+            if (animate) {
+                const el = isVid ? video : img;
+                el.classList.add('fading');
+                setTimeout(() => {
+                    _applyMedia(img, video, src, isVid);
+                    el.classList.remove('fading');
+                }, 180);
+            } else {
+                _applyMedia(img, video, src, isVid);
+            }
+        }
+
+        // Aplica o src e alterna visibilidade entre img e video
+        function _applyMedia(img, video, src, isVid) {
+            if (isVid) {
+                img.style.display   = 'none';
+                video.style.display = 'block';
+                video.src = src;
+                video.load();
+            } else {
+                video.style.display = 'none';
+                video.pause();
+                video.src = '';
+                img.style.display = 'block';
+                img.src = src;
+            }
+        }
+
+        function imgGo(delta) {
+            const next = _imgIndex + delta;
+            if (next < 0 || next >= _imgImages.length) return;
+            _showImgAt(next, true);
+        }
+
+        function closeImgViewer() {
+            const overlay = document.getElementById('img-viewer-overlay');
+            const video   = document.getElementById('img-viewer-video');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+            // Para o vídeo e limpa após fechar
+            if (!video.paused) video.pause();
+            setTimeout(() => {
+                document.getElementById('img-viewer-img').src = '';
+                video.src = '';
+                _imgImages = [];
+                _imgIndex  = 0;
+            }, 300);
+        }
+
+        function imgViewerOnOverlay(event) {
+            // Fecha ao clicar fora da mídia (no fundo escuro)
+            if (event.target === document.getElementById('img-viewer-overlay')) {
+                closeImgViewer();
+            }
+        }
+
+        // ---- TECLAS DE ATALHO ----
+        document.addEventListener('keydown', function (e) {
+            const overlay = document.getElementById('img-viewer-overlay');
+            // Fechar modal simples
+            if (e.key === 'Escape') {
+                if (overlay.classList.contains('active')) {
+                    closeImgViewer();
+                } else {
+                    closeModal();
+                }
+                return;
+            }
+            if (!overlay.classList.contains('active')) return;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  { e.preventDefault(); imgGo(1);  }
+            if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    { e.preventDefault(); imgGo(-1); }
+        });
+
+        // ========================================================
+        // MODAL SIMPLES (mantido para compatibilidade)
+        // ========================================================
+        function openModal(title) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = '<p style="padding:20px">Nenhuma mídia encontrada.</p>';
+            document.getElementById('modal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            setTimeout(() => { document.getElementById('modal-body').innerHTML = ''; }, 300);
+            document.body.style.overflow = '';
+        }
+
+        function closeModalOnOverlay(event) {
+            if (event.target === document.getElementById('modal')) closeModal();
+        }
+
+    </script>
+
+    <footer class="page-footer">
+        <pre id="footer-ascii">
+            <!-- A arte da base será carregada via JS -->
+        </pre>
+    </footer>
+
+    <!-- Script de Rotação de Logos ASCII -->
+    <script src="js/logos.js"></script>
+
+</body>
+
+</html>
