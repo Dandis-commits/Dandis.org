@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sísifo — Componente (com evasão de texto)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d0d0d;color:#c8c8c8;font-family:'Courier New',Courier,monospace;
+     min-height:100vh;display:flex;align-items:center;justify-content:center}
+#sisifos-section{position:relative;width:720px;height:500px;overflow:hidden;
+                  border:1px solid #1e1e1e;background:#0d0d0d}
+#sisifos-canvas{position:absolute;inset:0;white-space:pre;font-size:13px;
+                 line-height:1.38;color:#c8c8c8;pointer-events:none;user-select:none;z-index:2;}
+#text-canvas{position:absolute;inset:0;z-index:5;pointer-events:none;}
+@media(prefers-reduced-motion:reduce){
+  #sisifos-canvas{display:none}
+  #sisifos-static{display:block}
+}
+@media(prefers-reduced-motion:no-preference){#sisifos-static{display:none}}
+#sisifos-static{position:absolute;bottom:30px;right:30px;
+                 font-size:12px;line-height:1.4;color:#444;white-space:pre}
+</style>
+</head>
+<body>
+<section id="sisifos-section">
+  <canvas id="text-canvas" width="720" height="500"></canvas>
+  <pre id="sisifos-canvas"></pre>
+  <pre id="sisifos-static">  .-.
+ (O..)
+  `-'
+ //==>
+///
+'   `</pre>
+</section>
+<script type="module">
+import { prepareWithSegments, layoutNextLine } from 'https://unpkg.com/@chenglou/pretext@0.0.3/dist/layout.js';
+
+/* =============================================================
+   TEXTO E CONFIGURAÇÕES DO PRETEXT
+   ============================================================= */
+const bioText = `Me chamo Davi Corradini, tenho 22 anos e caminho entre maquetes e estrelas, estudando arquitetura enquanto observo como o mundo se constrói em silêncio. Cresci entre o verde e as telas, aprendendo cedo que a natureza e a tecnologia não são opostos, mas duas linguagens diferentes contando a mesma história do tempo.
+
+Busco entender a fundo a materialidade das coisas – o peso, a textura, a duração – para depois desfazer tudo em gesto, cor e forma, transformando experimento em arte e dúvida em imagem. Sou de convivência leve, dessas pessoas que gostam de ouvir antes de falar, e tento viver cada momento como um espaço inteiro: atravessando-o com presença, cuidado e curiosidade, como quem percorre uma cidade que ainda está sendo desenhada por dentro.`;
+
+const FONTE = '14px Inter, sans-serif';
+const preparedText = prepareWithSegments(bioText, FONTE, { whiteSpace: 'pre-wrap' });
+
+const tcvs = document.getElementById('text-canvas');
+const ctx = tcvs.getContext('2d');
+ctx.font = '300 ' + FONTE;
+ctx.fillStyle = '#b0b0b0';
+
+/* =============================================================
+   VARIÁVEIS EDITÁVEIS (SÍSIFO)
+   ============================================================= */
+const DURACAO_CICLO_MS  = 11000;
+const INTERVALO_POSE_MS = 210;
+const INTERVALO_ROLL_MS = 130;
+const COLUNAS = 82;
+const LINHAS  = 28;
+const CEL_W   = 7.8;
+const CEL_H   = 17.94;
+
+const INICIO = { col: 14, lin: LINHAS - 3 };
+const FIM    = { col: COLUNAS - 10, lin: 9 };
+
+/* =============================================================
+   POSES DO SÍSIFO E PEDRA
+   ============================================================= */
+const POSES = [
+  ["   _o  ", "  /==> ", " //    ", " | /   ", " '   ` "],
+  ["   _o  ", "  /==> ", " //    ", " /\\    ", " ' '   "],
+  ["   _o  ", "  /==> ", " //    ", " /  |  ", " `   ' "],
+  ["  _o   ", " //==> ", "///    ", "/   \\  ", "'    ` "],
+  ["   _o  ", "  /==> ", "  /    ", " /  -  ", " `  '  "],
+  ["   _o  ", "  \\==> ", " //    ", " |  |  ", " '  '  "],
+];
+
+const PEDRA_P = [
+  [" .-. ", "(O..)", " `-' "],
+  [" .-. ", "(.O.)", " `-' "],
+  [" .-. ", "(..O)", " `-' "],
+  [" .-. ", "(.O.)", " `-' "],
+];
+
+const PEDRA_M = [
+  ["  .-.  ", " /###\\ ", "|O####|", " \\###/ ", "  `-'  "],
+  ["  .-.  ", " /###\\ ", "|#O###|", " \\###/ ", "  `-'  "],
+  ["  .-.  ", " /###\\ ", "|##O##|", " \\###/ ", "  `-'  "],
+  ["  .-.  ", " /###\\ ", "|###O#|", " \\###/ ", "  `-'  "],
+];
+
+const PEDRA_G = [
+  ["   .-.   ", "  /###\\  ", " /#####\\ ", "|O######|", " \\#####/ ", "  \\###/  ", "   `-'   "],
+  ["   .-.   ", "  /O##\\  ", " /#####\\ ", "|#######|", " \\#####/ ", "  \\###/  ", "   `-'   "],
+  ["   .-.   ", "  /###\\  ", " /#####\\ ", "|###O###|", " \\#####/ ", "  \\###/  ", "   `-'   "],
+  ["   .-.   ", "  /###\\  ", " /#####\\ ", "|######O|", " \\#####/ ", "  \\###/  ", "   `-'   "],
+];
+
+/* =============================================================
+   MOTOR DE ANIMAÇÃO
+   ============================================================= */
+const canvas  = document.getElementById('sisifos-canvas');
+let startTime = null;
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function ease(t) { return t < .5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2; }
+
+function diagPos(t) {
+  return {
+    col: Math.round(lerp(INICIO.col, FIM.col, t)),
+    lin: Math.round(lerp(INICIO.lin, FIM.lin, t)),
+  };
+}
+
+function stamp(grade, linhas, c0, l0) {
+  for (let dl = 0; dl < linhas.length; dl++) {
+    const lin = l0 + dl;
+    if (lin < 0 || lin >= LINHAS) continue;
+    for (let dc = 0; dc < linhas[dl].length; dc++) {
+      const col = c0 + dc;
+      if (col < 0 || col >= COLUNAS) continue;
+      if (linhas[dl][dc] !== ' ') grade[lin][col] = linhas[dl][dc];
+    }
+  }
+}
+
+function renderText(bb) {
+  // Configurações do bloco de texto
+  const marginTop = 30;
+  const marginLeft = 30;
+  const columnWidth = 720 - 64; // largura total onde o texto pode ir
+  const lineHeight = 24;
+
+  ctx.clearRect(0, 0, 720, 500);
+  ctx.globalAlpha = 0.8; // opacidade do texto
+
+  let cursor = { segmentIndex: 0, graphemeIndex: 0 };
+  let y = marginTop;
+
+  while (true) {
+    if (y > 500 - marginTop) break; // Saiu da tela
+
+    // Calcula se esta linha cruza a bounding box do Sísifo
+    let segments = [];
+    let isIntersecting = (y + lineHeight > bb.top && y < bb.bottom);
+
+    if (isIntersecting) {
+      // Cria coluna da esquerda, se a BB não estiver colada na margem
+      if (bb.left > marginLeft) {
+        let w = bb.left - marginLeft - 8; // 8px de respiro
+        if (w > 40) segments.push({ x: marginLeft, w }); // só cria se couber uma palavra
+      }
+      // Cria coluna da direita
+      let rightEdge = marginLeft + columnWidth;
+      if (bb.right < rightEdge) {
+        let w = rightEdge - bb.right - 8;
+        if (w > 40) segments.push({ x: bb.right + 8, w });
+      }
+    } else {
+      // Linha inteira normal
+      segments.push({ x: marginLeft, w: columnWidth });
+    }
+
+    if (segments.length === 0) {
+      y += lineHeight;
+      continue;
+    }
+
+    // Desenha as partes desta linha
+    let finished = false;
+    for (let seg of segments) {
+      const line = layoutNextLine(preparedText, cursor, seg.w);
+      if (!line) { finished = true; break; }
+      ctx.fillText(line.text, seg.x, y + 16); // 16px é o offset da baseline
+      cursor = line.end;
+    }
+
+    if (finished) break;
+    y += lineHeight;
+  }
+}
+
+function renderFrame(prog, ms) {
+  const grade = Array.from({ length: LINHAS }, () => Array(COLUNAS).fill(' '));
+
+  const poseIdx = Math.floor(ms / INTERVALO_POSE_MS) % POSES.length;
+  const rollIdx = Math.floor(ms / INTERVALO_ROLL_MS) % 4;
+
+  const sizeIdx  = prog < 0.33 ? 0 : prog < 0.66 ? 1 : 2;
+  const pedra    = [PEDRA_P, PEDRA_M, PEDRA_G][sizeIdx][rollIdx];
+  const pH = pedra.length;
+  const pW = pedra[0].length;
+
+  const pos = diagPos(prog);
+  const pC  = pos.col - Math.floor(pW / 2);
+  const pL  = pos.lin - pH;
+  stamp(grade, pedra, pC, pL);
+
+  const pose = POSES[poseIdx];
+  const cW = pose[0].length;
+  const cH = pose.length;
+  const cC = pC - cW + 1;
+  const midPedra = pL + Math.floor(pH / 2);
+  const cL = midPedra - 1;
+  stamp(grade, pose, cC, cL);
+
+  for (let i = 0; i <= 55; i++) {
+    const t = i / 55;
+    if (t > prog - 0.03) continue;
+    const p = diagPos(t);
+    const tL = p.lin + 1;
+    if (tL >= 0 && tL < LINHAS && p.col >= 0 && p.col < COLUNAS)
+      if (grade[tL][p.col] === ' ')
+        grade[tL][p.col] = i % 3 === 0 ? '·' : '-';
+  }
+
+  const soloLin = LINHAS - 2;
+  const soloMax = Math.round(lerp(INICIO.col, COLUNAS - 2, prog));
+  for (let c = 0; c < soloMax; c++)
+    if (grade[soloLin][c] === ' ')
+      grade[soloLin][c] = c % 4 === 0 ? '·' : '_';
+
+  canvas.textContent = grade.map(r => r.join('')).join('\n');
+
+  // Calcula Bounding Box em pixels (Pedra + Personagem juntos)
+  const pad = 12; // 12px de folga
+  const bb = {
+    left: Math.min(pC, cC) * CEL_W - pad,
+    right: Math.max(pC + pW, cC + cW) * CEL_W + pad,
+    top: Math.min(pL, cL) * CEL_H - pad,
+    bottom: Math.max(pL + pH, cL + cH) * CEL_H + pad
+  };
+
+  // Renderiza texto usando Pretext para desviar da BB
+  renderText(bb);
+}
+
+function loop(ts) {
+  if (!startTime) startTime = ts;
+  const ms   = (ts - startTime) % DURACAO_CICLO_MS;
+  renderFrame(ease(ms / DURACAO_CICLO_MS), ms);
+  requestAnimationFrame(loop);
+}
+
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // Usamos um pequeno timeout só para garantir que as fontes carregaram 
+  // antes do pretext medir (no mundo real você usaria document.fonts.ready)
+  document.fonts.ready.then(() => {
+    requestAnimationFrame(loop);
+  });
+}
+</script>
+</body>
+</html>
